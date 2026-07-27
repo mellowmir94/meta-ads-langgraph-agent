@@ -10,5 +10,6 @@ htmlcov/
 .DS_Store
 data/raw/
 data/processed/
+data/runtime/
 logs/
 notebooks/.ipynb_checkpoints/

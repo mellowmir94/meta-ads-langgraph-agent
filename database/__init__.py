@@ -1,1 +1,5 @@
-"""Persistence code will be introduced in Phase 7."""
+"""Persistence adapters for analysis history."""
+
+from database.repository import AnalysisRepository
+
+__all__ = ["AnalysisRepository"]
