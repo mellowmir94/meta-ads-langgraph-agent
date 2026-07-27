@@ -82,7 +82,7 @@ def _build_summary(
 
 def _build_next_actions(risks: list[str]) -> list[str]:
     if not risks:
-        return ["Proceed to the next implementation milestone."]
+        return ["Proceed to deployment and monitor production evaluation results."]
 
     actions = []
     if any("evaluation case" in risk for risk in risks):

@@ -1,194 +1,151 @@
 # Meta Ads LangGraph Agent
 
-AI-powered Meta Ads monitoring agent built as a production-quality AI engineering portfolio project.
+[![CI](https://github.com/mellowmir94/meta-ads-langgraph-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/mellowmir94/meta-ads-langgraph-agent/actions/workflows/ci.yml)
 
-This project starts simple and evolves through LLM fundamentals, LangChain, tools, RAG, agents, LangGraph workflows, persistence, Telegram automation, LangSmith observability, and production readiness.
+Read-only AI monitoring agent that converts Meta Ads campaign data into auditable performance
+decisions: **Scale**, **Keep Running**, **Monitor**, or **Pause Review**.
 
-## Phase 1 Scope
+The project is designed as an interviewer-ready AI engineering demo. It combines deterministic
+business logic with LangChain tools and retrieval, LangGraph orchestration, SQLite persistence,
+LangSmith tracing and evaluations, an optional Gemini explanation, and a Streamlit operations UI.
 
-Current milestone: **LLM Fundamentals**
+## Run the Demo
 
-Implemented:
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+streamlit run streamlit_app.py --server.port 8502
+```
 
-- Python project structure
-- environment variable configuration
-- Gemini, OpenAI, or Claude chat client wrapper
-- simple terminal chat interface
-- structured logging setup
-- first tests
-- architecture documentation
+Open `http://localhost:8502`. The sample portfolio works without an API key.
 
-Not implemented yet:
+## What the Demo Proves
 
-- LangChain abstractions
-- Meta Ads CSV tools
-- RAG knowledge base
-- LangGraph workflow
-- persistence
-- Telegram notifications
+- Validates manual or Meta Ads CSV input with Pydantic.
+- Calculates CTR, CPC, CPM, CPL, conversion rate, and frequency deterministically.
+- Exposes metric functions as LangChain tools.
+- Retrieves grounded context from version-controlled optimization playbooks.
+- Executes a stateful LangGraph workflow with conditional routing.
+- Routes high-impact recommendations through a human approval gate.
+- Stores run history in SQLite and supports JSON export.
+- Prepares a Telegram notification without sending automatically.
+- Traces the workflow to LangSmith when tracing is enabled.
+- Optionally asks Gemini to explain the existing decision; the LLM does not make the decision.
 
 ## Architecture
 
-```text
-User
-  |
-  v
-Terminal Chat Interface
-  |
-  v
-Settings + Logging
-  |
-  v
-LLM Client Wrapper
-  |
-  +--> OpenAI
-  |
-  +--> Anthropic Claude
-  |
-  +--> Google Gemini
+```mermaid
+flowchart LR
+    A[CSV or manual input] --> B[Pydantic validation]
+    B --> C[LangChain metric tools]
+    C --> D[RAG playbook retrieval]
+    D --> E[LangGraph decision engine]
+    E -->|Scale or Pause Review| F[Human approval gate]
+    E -->|Monitor or Keep Running| G[Recommendation]
+    F --> G
+    G --> H[(SQLite history)]
+    G --> I[Telegram preview]
+    G -. optional .-> J[Gemini explanation]
+    E -. traces .-> K[LangSmith]
 ```
 
-The initial architecture is intentionally small. The goal is to learn the LLM boundary first before adding LangChain and LangGraph abstractions.
+The deterministic layer owns metrics, thresholds, routing, and safety. The optional LLM layer can
+explain a grounded result but cannot change the decision or modify Meta Ads.
 
-## Project Structure
+See [Architecture](docs/architecture.md) and [Decision Policy](docs/decision-policy.md).
 
-```text
-meta-ads-langgraph-agent/
-├── app/
-├── agents/
-├── tools/
-├── workflows/
-├── database/
-├── data/
-├── tests/
-├── docs/
-├── notebooks/
-├── README.md
-├── requirements.txt
-├── pyproject.toml
-├── .env.example
+## Decision Policy
+
+| Decision | Key evidence | Human review |
+|---|---|---|
+| Scale | At least 10 leads, CPL at/below target, CTR at least 1.5%, conversion at least 5% | Required |
+| Keep Running | No material warning or critical condition | Not required |
+| Monitor | Low CTR, CPL above target, high frequency, or weak conversion | Not required |
+| Pause Review | At least RM100 spend with zero leads, or CPL at least 1.5x target | Required |
+
+These thresholds are configurable in the UI. A recommendation never triggers a Meta Ads write
+operation.
+
+## Input Options
+
+The app accepts:
+
+- built-in portfolio sample data
+- a normalized campaign CSV
+- common Meta Ads export columns such as `Campaign name`, `Amount spent (MYR)`, `Link clicks`, and
+  `Results`
+- one manually entered campaign
+
+Normalized CSV schema:
+
+```csv
+campaign_id,campaign_name,report_date,spend,impressions,clicks,leads,reach,frequency
+cmp-001,KL Cleaning Leads,2026-07-26,420,18000,420,21,9200,1.96
 ```
 
-## Setup
+## Configuration
 
-Create and activate a virtual environment:
+Copy `.env.example` to `.env`. The demo does not require secrets unless optional integrations are
+used.
 
-```bash
-python -m venv .venv
-.venv\Scripts\Activate.ps1
+```env
+LLM_PROVIDER=gemini
+GEMINI_API_KEY=
+LLM_MODEL=gemini-3.1-flash-lite
+
+LANGSMITH_TRACING=false
+LANGSMITH_API_KEY=
+LANGSMITH_PROJECT=meta-ads-langgraph-agent
+
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=
 ```
 
-Install dependencies:
+Never commit `.env` or deployment secrets.
 
-```bash
-pip install -r requirements.txt
-```
+## Verification
 
-Create local environment variables:
-
-```bash
-Copy-Item .env.example .env
-```
-
-For free-only learning, use a Google AI Studio free-tier key and set `GEMINI_API_KEY`.
-Do not enable billing unless you intentionally want paid API usage.
-
-## Run Chat
-
-Gemini free-tier learning setup:
-
-```bash
-$env:LLM_PROVIDER="gemini"
-$env:LLM_MODEL="gemini-3.1-flash-lite"
-python -m app.chat
-```
-
-OpenAI:
-
-```bash
-$env:LLM_PROVIDER="openai"
-$env:LLM_MODEL="gpt-4o-mini"
-python -m app.chat
-```
-
-Claude:
-
-```bash
-$env:LLM_PROVIDER="anthropic"
-$env:LLM_MODEL="claude-3-5-haiku-latest"
-python -m app.chat
-```
-
-## Run Tests
-
-```bash
-pytest
-```
-
-## Run Evaluation
-
-```bash
+```powershell
+python -m ruff check .
+python -m pytest -q
 python -m evaluations.run_code_eval
-```
-
-Optional LangSmith dataset and experiment:
-
-```bash
-python -m evaluations.sync_langsmith_dataset
-python -m evaluations.run_langsmith_experiment
-```
-
-## Run Production Check
-
-```bash
 python -m workflows.production_check
 ```
 
-## Safety Rules
+GitHub Actions runs the same quality gates on Python 3.12.
 
-This agent is read-only. It must never modify campaigns, budgets, ads, ad sets, or creatives automatically. Any future write action must require explicit human approval.
+## Deployment
 
-## Cost Safety
+For interviews, deploy the public demo to Streamlit Community Cloud and keep secrets disabled unless
+the optional integrations are needed. The app is also Docker-ready.
 
-The recommended learning setup uses `LLM_PROVIDER=gemini` and `LLM_MODEL=gemini-3.1-flash-lite` with a free-tier Google AI Studio key.
+See [Deployment Guide](docs/deployment.md) and [Interview Demo Script](docs/interview-demo.md).
 
-Keep billing disabled if you want free-only usage. Free tier limits can change, so monitor usage in Google AI Studio.
+## Safety Contract
 
-## Observability
+- No automatic campaign pauses.
+- No automatic budget edits.
+- No automatic ad, ad set, or creative mutations.
+- Scale and Pause Review decisions require human approval.
+- Recommendations always include problem, evidence, impact, and action.
+- Provider and notification credentials are never logged or committed.
 
-LangSmith tracing is optional in Phase 1 and becomes useful when LangChain and LangGraph are introduced.
+## Honest Production Boundary
 
-Local `.env` placeholders:
+This portfolio version analyzes CSV or manual data and uses local SQLite storage. A production
+rollout would replace CSV ingestion with a read-only Meta Marketing API connector, move persistence
+to PostgreSQL, add authentication, and run scheduled jobs. These boundaries are explicit so the
+demo does not claim integrations it has not executed.
 
-```env
-LANGSMITH_TRACING=true
-LANGSMITH_API_KEY=your_langsmith_key_here
-LANGSMITH_PROJECT=meta-ads-langgraph-agent
-```
+## Related Portfolio Repositories
 
-When tracing is enabled, each terminal chat request is recorded as a `chat_turn` run in LangSmith.
+- [Production Agent Monitoring](https://github.com/mellowmir94/production-agent-monitoring) - cost,
+  product, quality, and security monitoring concepts.
+- [LangSmith Essentials Observability](https://github.com/mellowmir94/langsmith-essentials-observability)
+  - traces, datasets, experiments, feedback, and sub-agent observability.
 
-Recommendations must include:
-
-- problem
-- evidence
-- impact
-- recommended action
-
-## Roadmap
-
-1. Phase 1 - LLM Fundamentals
-2. Phase 2 - LangChain Fundamentals
-3. Phase 3 - Tools
-4. Phase 4 - RAG
-5. Phase 5 - Agent
-6. Phase 6 - LangGraph
-7. Phase 7 - Persistence
-8. Phase 8 - Telegram
-9. Phase 9 - LangSmith
-10. Phase 10 - Production Readiness
-
-## Learning Guides
+## Course Documentation
 
 - [Module 0 - Python Setup](docs/module-0-python-setup.md)
 - [Module 1 - Observability](docs/module-1-observability.md)
